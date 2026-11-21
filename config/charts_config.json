@@ -1,0 +1,22 @@
+{
+  "_opis": "Zestaw wykresów Lab. 7 dla zbioru referencyjnego (nazwy kolumn scikit-learn). compare=true → panele przed/po czyszczeniu; compare=false → tylko dane oczyszczone. Wykresy dla nieistniejących kolumn są pomijane z ostrzeżeniem.",
+
+  "formats": [".png", ".svg"],
+  "correlation_methods": ["pearson", "spearman"],
+
+  "charts": [
+    {"name": "hist_medinc", "kind": "histogram", "x": "MedInc", "compare": true},
+    {"name": "hist_medhouseval", "kind": "histogram", "x": "MedHouseVal", "compare": true},
+    {"name": "hist_aveoccup_trim", "kind": "histogram", "x": "AveOccup", "trim_quantile": 0.01, "compare": true},
+
+    {"name": "scatter_geo", "kind": "scatter", "x": "Longitude", "y": "Latitude", "compare": true},
+    {"name": "scatter_medinc_medhouseval", "kind": "scatter", "x": "MedInc", "y": "MedHouseVal", "compare": true},
+    {"name": "scatter_medinc_outliers", "kind": "scatter", "x": "MedInc", "y": "MedHouseVal", "hue": "MedInc_outlier_iqr", "compare": false},
+
+    {"name": "box_medinc", "kind": "box", "y": "MedInc", "compare": true},
+    {"name": "box_medhouseval_by_age", "kind": "box", "x": "HouseAge", "y": "MedHouseVal", "x_bins": 5, "compare": false},
+
+    {"name": "bar_medhouseval_by_income", "kind": "bar", "x": "MedInc", "y": "MedHouseVal", "agg": "mean", "x_bins": 5, "compare": true},
+    {"name": "bar_count_by_age", "kind": "bar", "x": "HouseAge", "x_bins": 6, "compare": false}
+  ]
+}
