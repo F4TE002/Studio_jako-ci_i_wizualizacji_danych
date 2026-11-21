@@ -16,3 +16,7 @@ dev = ["pytest>=8"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = [
+    # ostrzeżenie z wnętrza seaborn 0.13 przy matplotlib 3.10 — nie dotyczy naszego kodu
+    "ignore:vert. bool will be deprecated:PendingDeprecationWarning:seaborn",
+]
