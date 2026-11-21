@@ -223,4 +223,4 @@ i odpowiada za decyzje dotyczące strategii czyszczenia danych.
 
 ## Autorzy
 
-- _(imię i nazwisko, nr albumu)_
+- Grzegorz Dyląg, 105573
