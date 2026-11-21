@@ -1,5 +1,5 @@
 {
-  "_opis": "Reguły dla California Housing w dwóch wariantach nazw kolumn (Kaggle: snake_case, scikit-learn: CamelCase). Reguły dla nieistniejących kolumn są pomijane z ostrzeżeniem w raporcie.",
+  "_opis": "Reguły dla California Housing w dwóch wariantach nazw kolumn (Kaggle: snake_case, scikit-learn: CamelCase). Reguły dla nieistniejących kolumn są pomijane z ostrzeżeniem w raporcie. Górne granice AveRooms ≤ 50 i AveOccup ≤ 20: średnie powyżej nie opisują gospodarstw domowych (artefakt lub błąd), patrz README.",
 
   "duplicates": {
     "enabled": true,
@@ -30,10 +30,10 @@
     {"column": "Latitude", "min": 32.5, "max": 42.0, "action": "set_nan"},
     {"column": "HouseAge", "min": 1, "max": 52, "action": "set_nan"},
     {"column": "MedInc", "min": 0.4999, "max": 15.0001, "action": "set_nan"},
-    {"column": "AveRooms", "min": 0.5, "action": "set_nan"},
+    {"column": "AveRooms", "min": 0.5, "max": 50, "action": "set_nan"},
     {"column": "AveBedrms", "min": 0.1, "action": "set_nan"},
     {"column": "Population", "min": 1, "action": "set_nan"},
-    {"column": "AveOccup", "min": 0.5, "action": "set_nan"},
+    {"column": "AveOccup", "min": 0.5, "max": 20, "action": "set_nan"},
     {"column": "MedHouseVal", "min": 0.14999, "max": 5.00001, "action": "set_nan"}
   ],
 
