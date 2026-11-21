@@ -10,7 +10,7 @@ da się uzasadnić i odtworzyć.
 | Etap | Zakres | Status |
 |---|---|---|
 | Lab. 6 | Pandas: profil danych, reguły jakości, pipeline czyszczenia, raport przed/po, `cleaned.csv` | ✅ gotowe |
-| Lab. 7 | Matplotlib/Seaborn: histogram, punktowy, pudełkowy, słupkowy, korelacja | ⏳ |
+| Lab. 7 | Matplotlib/Seaborn: histogram, punktowy, pudełkowy, słupkowy, korelacja; wykresy przed/po; eksport PNG/SVG/PDF | ✅ gotowe |
 | Lab. 8 | GUI Tkinter/ttk: wczytywanie, profil, wybór parametrów | ⏳ |
 | Lab. 9 | Osadzenie wykresu, eksport PNG/PDF/SVG, testy GUI, oddanie | ⏳ |
 
@@ -24,27 +24,50 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Uruchomienie (Lab. 6)
+## Uruchomienie
+
+Zbiór referencyjny od prowadzącego: `data/raw/california_housing_projekt2.csv`
+(zmodyfikowany California Housing w wariancie nazw kolumn scikit-learn).
+
+### Lab. 6 — profil, czyszczenie, raport
 
 ```bash
-# 1. (opcjonalnie) wygeneruj zbiór demonstracyjny z kontrolowanymi problemami
-python -m studio.sample_data
-
-# 2. profil + czyszczenie + raport
-python -m studio.cli data/raw/california_housing_sample.csv
-
-# zbiór referencyjny od prowadzącej: wrzuć plik do data/raw/ i podaj jego nazwę
-python -m studio.cli data/raw/<plik>.csv --config config/cleaning_config.json --out output
+python -m studio.cli data/raw/california_housing_projekt2.csv
 ```
 
-Opcje: `--sep ";"` (wymuszony separator), `--encoding cp1250`, `--skip-bad-lines`
-(pomija wadliwe wiersze zamiast przerywać).
+Opcje: `--config` (reguły, domyślnie `config/cleaning_config.json`), `--out` (katalog,
+domyślnie `output`), `--sep ";"` (wymuszony separator), `--encoding cp1250`,
+`--skip-bad-lines` (pomija wadliwe wiersze zamiast przerywać).
 
 Wyniki w katalogu `output/`:
 
 - `cleaned.csv` — oczyszczone dane (UTF-8, przecinek),
 - `report.md` — raport przed/po: profil, wykryte problemy, dziennik operacji, statystyki,
 - `audit_log.csv` — ślad zmian w formie tabeli.
+
+### Lab. 7 — wykresy przed/po i korelacja
+
+```bash
+python -m studio.charts_cli data/raw/california_housing_projekt2.csv
+```
+
+Skrypt wykonuje w pamięci ten sam pipeline czyszczenia co Lab. 6, a następnie rysuje zestaw
+wykresów z `config/charts_config.json` (opcje: `--charts`, `--config`, `--out`). Wyniki
+w `output/charts/`: wykresy PNG + SVG oraz `correlation_report.md`. Wnioski z analizy:
+[`docs/lab7_wnioski.md`](docs/lab7_wnioski.md).
+
+Pojedynczy wykres z kodu — ta sama funkcja posłuży GUI w Lab. 8:
+
+```python
+from studio.visualization import ChartSpec, build_chart, save_figure
+fig = build_chart(dane, ChartSpec("bar", x="MedInc", y="MedHouseVal", agg="mean", x_bins=5))
+save_figure(fig, "wykres.pdf")          # .png / .pdf / .svg
+```
+
+### Zbiór demonstracyjny
+
+`python -m studio.sample_data` generuje syntetyczny zbiór (schemat Kaggle) z kontrolowaną,
+zapisaną w manifeście liczbą problemów — używany w testach wykrywania.
 
 ## Struktura
 
@@ -59,8 +82,16 @@ studio/
   report.py       raport Markdown przed/po
   cli.py          skrypt Lab. 6
   sample_data.py  generator zbioru demonstracyjnego + manifest problemów
+  visualization.py  4 typy wykresów + mapa korelacji; ChartSpec, walidacja typów, eksport (Lab. 7)
+  correlation.py    macierz korelacji (Pearson/Spearman), siła zależności, neutralne opisy
+  labels.py         czytelne nazwy kolumn i jednostki do tytułów i osi
+  charts_cli.py     skrypt Lab. 7
 config/cleaning_config.json   reguły jakości i strategie
+config/charts_config.json     zestaw wykresów Lab. 7
+data/raw/                     zbiór referencyjny + zbiór demonstracyjny
 data/test/                    małe pliki testowe (opis: data/test/README.md)
+docs/lab7_wnioski.md          interpretacja wykresów i korelacji
+output/                       cleaned.csv, raport, dziennik; output/charts/ — wykresy
 tests/                        testy pytest
 ```
 
@@ -81,6 +112,10 @@ Pipeline wykonuje kroki w stałej kolejności:
    Moduł `quality` tylko **wykrywa** naruszenia; zmiana danych następuje wyłącznie
    według akcji jawnie wybranej w konfiguracji (`set_nan` / `drop` / `clip` / `flag`).
    Domyślnie `set_nan`: wartość niemożliwa to błąd pomiaru, więc traktujemy ją jak brak.
+   Dla zbioru referencyjnego dodatkowo **`AveRooms` ≤ 50 i `AveOccup` ≤ 20**: to średnie na
+   gospodarstwo domowe, a wyższe wartości (w danych nawet 553 pokoje i 4 849 osób) nie opisują
+   żadnego gospodarstwa — to błędy lub artefakty obszarów z miejscami zbiorowymi. Dotyczy to
+   ok. 0,3% rekordów; uzasadnienie i wpływ na korelacje: `docs/lab7_wnioski.md`, p. 4.
 5. **Braki** — po krokach 2–4, bo one mogą tworzyć nowe braki.
    - kolumny liczbowe: **mediana** — odporna na skośność i outliery (typowe dla danych spisowych),
    - kolumny tekstowe: **dominanta** (wynik deterministyczny — przy remisie pierwsza alfabetycznie),
@@ -105,6 +140,28 @@ pomijane i wypisywane w sekcji „Ostrzeżenia” raportu.
   nie zmieniły się** (kolumna `unrelated_columns_unchanged` w dzienniku).
 - Wynik jest **powtarzalny**: brak losowości w pipeline; raport podaje SHA-256 pliku `cleaned.csv`.
 
+## Wykresy — zasady
+
+- Cztery typy: **histogram** (kolumna liczbowa), **punktowy** (dwie różne kolumny liczbowe,
+  opcjonalnie kolor wg ≤ 3 kategorii), **pudełkowy** (kolumna liczbowa, opcjonalnie w grupach),
+  **słupkowy** (liczność lub średnia/mediana/suma w kategoriach). Liczbową kolumnę można
+  podzielić na równoliczne przedziały kwantylowe (`x_bins`) — zbiór referencyjny nie ma
+  kolumn tekstowych, więc grupy tworzymy np. z dochodu.
+- **Walidacja typów przed rysowaniem.** Kolumna tekstowa, stała, pusta, ta sama na obu osiach,
+  zbyt wiele kategorii albo nieznany format eksportu → `ChartError` z komunikatem, jak to
+  naprawić. `valid_columns()` zwraca kolumny poprawne dla danej roli (pod listy w GUI).
+- Każdy wykres ma tytuł, opisy osi z jednostkami i podtytuł z liczbą obserwacji;
+  punktowy podaje też r Pearsona.
+- Funkcje zwracają `matplotlib.figure.Figure` bez użycia `pyplot` (brak stanu globalnego) —
+  gotowe do osadzenia przez `FigureCanvasTkAgg` i zapisu do PNG/PDF/SVG.
+- `trim_quantile` przycina tylko **widok** do percentyli (np. 1–99) i zawsze podaje w podtytule,
+  ile punktów ukryto; dane się nie zmieniają.
+- Kolory: pomarańczowy = przed czyszczeniem, niebieski = po (stale we wszystkich wykresach);
+  paleta sprawdzona pod kątem zaburzeń widzenia barw; mapa korelacji — skala rozbieżna
+  niebieski–szary–czerwony od −1 do 1.
+- Korelacja: Pearson i Spearman; raport i wnioski używają sformułowań o **współzmienności**
+  i zawsze zawierają zastrzeżenie, że korelacja nie oznacza przyczynowości.
+
 ## Testy
 
 ```bash
@@ -121,23 +178,33 @@ python -m pytest -v
 | Niepoprawne parametry reguły i konfiguracji | `test_quality.py::test_invalid_rule_parameters_raise`, `test_session_pipeline.py::test_invalid_config_is_rejected` |
 | Raport wykrywa przygotowane problemy | `test_session_pipeline.py::test_profile_detects_all_injected_problems` |
 | Powtarzalność i ponowny odczyt eksportu | `test_session_pipeline.py::test_cli_writes_reloadable_outputs` |
-| Stała / nienumeryczna kolumna, wykresy, GUI | Lab. 7–8 |
+| Stała lub nienumeryczna kolumna — wykres zablokowany z komunikatem | `test_visualization.py::test_invalid_charts_are_blocked_with_message` |
+| Cztery typy wykresów mają tytuł i opisy osi | `test_visualization.py::test_valid_specs_produce_titled_figure` |
+| Eksport PNG/PDF/SVG da się otworzyć | `test_visualization.py::test_export_formats_can_be_reopened` |
+| Korelacja: wartości, odporność Spearmana, brak sformułowań przyczynowych | `test_correlation.py` |
+| Demonstracja w GUI | Lab. 8–9 |
 
-Raport z ostatniego uruchomienia: **60 testów, 60 zaliczonych** (Python 3.14.3, pandas 3.0.3).
+Raport z ostatniego uruchomienia: **114 testów, 114 zaliczonych** (Python 3.14.3, pandas 3.0.3,
+matplotlib 3.10.9, seaborn 0.13.2).
 
 ## Znane ograniczenia
 
 - Wykrywanie separatora analizuje pierwsze 50 wierszy; nietypowe pliki można wczytać z `--sep`.
 - Przecinek dziesiętny jest rozpoznawany tylko w plikach, w których separatorem pól nie jest przecinek.
 - Zbiór `data/raw/california_housing_sample.csv` jest **syntetyczny** (schemat jak California
-  Housing z Kaggle) — służy do rozwoju do czasu otrzymania zbioru referencyjnego.
+  Housing z Kaggle) — służy do testów wykrywania problemów, nie do analizy.
+- Progi `AveRooms` ≤ 50 i `AveOccup` ≤ 20 obejmują też kilkanaście prawdziwych (choć
+  nieinterpretowalnych) wartości z oryginalnego zbioru, nie tylko wartości dodane sztucznie.
+- Wykresy punktowe z ponad 2000 punktów są w PDF/SVG rastrowane (mniejszy plik).
 
 ## Źródła i biblioteki
 
 - pandas — https://pandas.pydata.org/docs/ (read_csv, braki danych, duplikaty)
 - Reguła IQR (Tukey, 1977) — granice Q1 − 1.5·IQR, Q3 + 1.5·IQR
 - Opis zbioru California Housing — Pace & Barry (1997); dokumentacja scikit-learn `fetch_california_housing`
-- Kod inspiracyjny z instrukcji projektu (`DataSession`, `iqr_mask`)
+- Kod inspiracyjny z instrukcji projektu (`DataSession`, `iqr_mask`, `histogram_figure`)
+- Matplotlib — https://matplotlib.org/stable/ (Figure bez pyplot, osadzanie w Tk)
+- Seaborn — https://seaborn.pydata.org/tutorial.html (boxplot, heatmap)
 - Biblioteki: pandas, numpy, matplotlib, seaborn, pytest
 
 ## Wykorzystanie narzędzi AI
@@ -147,6 +214,7 @@ AI pomagało w:
 
 - zaprojektowaniu struktury pakietu i modelu sesji (na bazie kodu inspiracyjnego z instrukcji),
 - pisaniu kodu wczytywania, profilowania, reguł jakości, czyszczenia i raportu,
+- pisaniu kodu wykresów i analizy korelacji oraz przygotowaniu wniosków z wykresów (Lab. 7),
 - przygotowaniu testów automatycznych, danych testowych i generatora zbioru demonstracyjnego,
 - redagowaniu dokumentacji.
 
