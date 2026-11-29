@@ -11,7 +11,7 @@ da się uzasadnić i odtworzyć.
 |---|---|---|
 | Lab. 6 | Pandas: profil danych, reguły jakości, pipeline czyszczenia, raport przed/po, `cleaned.csv` | ✅ gotowe |
 | Lab. 7 | Matplotlib/Seaborn: histogram, punktowy, pudełkowy, słupkowy, korelacja; wykresy przed/po; eksport PNG/SVG/PDF | ✅ gotowe |
-| Lab. 8 | GUI Tkinter/ttk: wczytywanie, profil, wybór parametrów | ⏳ |
+| Lab. 8 | GUI Tkinter/ttk: wczytywanie, podgląd, profil, operacje czyszczenia, wybór parametrów wykresu | ✅ gotowe |
 | Lab. 9 | Osadzenie wykresu, eksport PNG/PDF/SVG, testy GUI, oddanie | ⏳ |
 
 ## Wymagania i instalacja
@@ -64,6 +64,31 @@ fig = build_chart(dane, ChartSpec("bar", x="MedInc", y="MedHouseVal", agg="mean"
 save_figure(fig, "wykres.pdf")          # .png / .pdf / .svg
 ```
 
+### Lab. 8 — aplikacja okienkowa
+
+```bash
+python -m studio.gui                                          # wybór pliku przyciskiem „Otwórz CSV…”
+python -m studio.gui data/raw/california_housing_projekt2.csv # od razu wczytuje plik
+```
+
+- **Pasek narzędzi:** wybór pliku, separator i kodowanie (domyślnie wykrywane), opcja
+  pomijania wadliwych wierszy, reset do danych surowych.
+- **Dane:** podgląd pierwszych 200 rekordów — bieżących albo surowych.
+- **Profil:** liczba rekordów i kolumn, braki (liczba i %), pełne duplikaty, błędne wpisy
+  z listą tokenów, kolumny stałe; tabela typów/braków/unikalności i statystyki opisowe.
+- **Czyszczenie:** pipeline z konfiguracji albo pojedyncze operacje z parametrami
+  (duplikaty, konwersja typów, strategia braków, reguła zakresu z podglądem „Sprawdź (bez
+  zmian)”, outliery IQR) oraz dziennik operacji na żywo.
+- **Wykres:** rodzaj wykresu i kolumny — listy zawierają tylko kolumny poprawne dla danego
+  wykresu i roli, nieużywane pola są wyłączone; „Sprawdź parametry” blokuje niepoprawny
+  wybór z komunikatem. Osadzenie wykresu w oknie i eksport: Lab. 9.
+
+Architektura: `studio/gui/controller.py` (`AppController`) trzyma stan i całą logikę bez
+zależności od Tkinter; okno (`studio/gui/app.py`) i zakładki (`tabs.py`) tylko wywołują
+kontroler i odświeżają się, gdy ten ogłosi zmianę zbioru. Każda akcja przechodzi przez
+`MainWindow.run`, które zamienia przewidziane błędy na komunikat — błędny plik ani zły
+parametr nie zamykają aplikacji. Scenariusze testów GUI: [`docs/testy_gui.md`](docs/testy_gui.md).
+
 ### Zbiór demonstracyjny
 
 `python -m studio.sample_data` generuje syntetyczny zbiór (schemat Kaggle) z kontrolowaną,
@@ -86,11 +111,17 @@ studio/
   correlation.py    macierz korelacji (Pearson/Spearman), siła zależności, neutralne opisy
   labels.py         czytelne nazwy kolumn i jednostki do tytułów i osi
   charts_cli.py     skrypt Lab. 7
+  gui/
+    controller.py   AppController: stan sesji, operacje, parsowanie pól, listy kolumn (bez Tkinter)
+    widgets.py      tabela danych, listy wyboru, komunikaty
+    tabs.py         zakładki: Dane, Profil, Czyszczenie, Wykres
+    app.py          główne okno, obsługa błędów, `python -m studio.gui`
 config/cleaning_config.json   reguły jakości i strategie
 config/charts_config.json     zestaw wykresów Lab. 7
 data/raw/                     zbiór referencyjny + zbiór demonstracyjny
 data/test/                    małe pliki testowe (opis: data/test/README.md)
 docs/lab7_wnioski.md          interpretacja wykresów i korelacji
+docs/testy_gui.md             scenariusze testów GUI z oczekiwanymi wynikami
 output/                       cleaned.csv, raport, dziennik; output/charts/ — wykresy
 tests/                        testy pytest
 ```
@@ -182,10 +213,12 @@ python -m pytest -v
 | Cztery typy wykresów mają tytuł i opisy osi | `test_visualization.py::test_valid_specs_produce_titled_figure` |
 | Eksport PNG/PDF/SVG da się otworzyć | `test_visualization.py::test_export_formats_can_be_reopened` |
 | Korelacja: wartości, odporność Spearmana, brak sformułowań przyczynowych | `test_correlation.py` |
-| Demonstracja w GUI | Lab. 8–9 |
+| GUI: błędny plik nie zamyka aplikacji, kontrolki odświeżają się po zmianie zbioru | `test_gui_window.py`, `test_gui_controller.py` (scenariusze: `docs/testy_gui.md`) |
+| GUI: niepoprawny wykres zablokowany z komunikatem | `test_gui_window.py::test_invalid_chart_is_blocked_with_message` |
 
-Raport z ostatniego uruchomienia: **114 testów, 114 zaliczonych** (Python 3.14.3, pandas 3.0.3,
-matplotlib 3.10.9, seaborn 0.13.2).
+Raport z ostatniego uruchomienia: **143 testy, 143 zaliczone** (Python 3.14.3, pandas 3.0.3,
+matplotlib 3.10.9, seaborn 0.13.2, Tk 8.6.15). Testy okna tworzą ukryte okno Tk i są pomijane
+w środowisku bez ekranu.
 
 ## Znane ograniczenia
 
@@ -215,6 +248,7 @@ AI pomagało w:
 - zaprojektowaniu struktury pakietu i modelu sesji (na bazie kodu inspiracyjnego z instrukcji),
 - pisaniu kodu wczytywania, profilowania, reguł jakości, czyszczenia i raportu,
 - pisaniu kodu wykresów i analizy korelacji oraz przygotowaniu wniosków z wykresów (Lab. 7),
+- zaprojektowaniu i napisaniu interfejsu Tkinter (kontroler, zakładki) oraz testów GUI (Lab. 8),
 - przygotowaniu testów automatycznych, danych testowych i generatora zbioru demonstracyjnego,
 - redagowaniu dokumentacji.
 
