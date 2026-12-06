@@ -17,14 +17,23 @@ from pathlib import Path
 from typing import Any, Callable
 
 import pandas as pd
+from matplotlib.figure import Figure
 
 from studio import cleaning
-from studio.loading import LoadInfo
+from studio.loading import LoadInfo, load_csv
 from studio.pipeline import PipelineResult, load_config, run_pipeline
 from studio.profiling import DataProfile, numeric_columns
 from studio.quality import RangeRule, RuleError
+from studio.report import build_session_report
 from studio.session import DataSession, OperationRecord
-from studio.visualization import CHART_KINDS, ChartSpec, build_chart, valid_columns
+from studio.visualization import (
+    CHART_KINDS,
+    EXPORT_FORMATS,
+    ChartSpec,
+    build_chart,
+    save_figure,
+    valid_columns,
+)
 
 DEFAULT_CLEANING_CONFIG = Path("config/cleaning_config.json")
 SEPARATOR_CHOICES: dict[str, str | None] = {
@@ -59,6 +68,15 @@ class Change(Enum):
 
 
 Listener = Callable[[Change], None]
+
+
+@dataclass(frozen=True)
+class ExportResult:
+    """Wynik zapisu CSV: plik został zapisany i ponownie wczytany do kontroli."""
+
+    path: Path
+    rows: int
+    columns: int
 
 
 @dataclass(frozen=True)
@@ -97,6 +115,22 @@ def parse_int(text: str, field: str, minimum: int, maximum: int | None = None) -
         upper = f" i ≤ {maximum}" if maximum is not None else ""
         raise ParameterError(f"Pole „{field}” musi być ≥ {minimum}{upper}, wpisano {value}.")
     return value
+
+
+WRITE_HINT = "Wybierz inny katalog lub zamknij plik w innym programie (np. Excelu)."
+
+
+def _require_path(path: str | Path, suffixes: tuple[str, ...], what: str) -> Path:
+    """Sprawdza ścieżkę zapisu, zanim cokolwiek zostanie zapisane."""
+    if not str(path).strip():
+        raise ParameterError(f"Nie podano nazwy {what}.")
+    path = Path(path)
+    if path.suffix.lower() not in suffixes:
+        raise ParameterError(
+            f"Nieobsługiwane rozszerzenie „{path.suffix or '(brak)'}” dla {what}. "
+            f"Dozwolone: {', '.join(suffixes)}."
+        )
+    return path
 
 
 def require_choice(value: str, field: str) -> str:
@@ -286,9 +320,44 @@ class AppController:
             trim_quantile=trim_percent / 100 if trim_percent is not None else None,
         )
 
-    def build_chart(self, spec: ChartSpec):
+    def build_chart(self, spec: ChartSpec) -> Figure:
         """Buduje wykres (Figure) dla bieżących danych; błędne parametry → ChartError."""
         return build_chart(self.session.current, spec)
+
+    # ----------------------------------------------------------------- eksport
+
+    def export_cleaned_csv(self, path: str | Path) -> ExportResult:
+        """Zapisuje bieżące dane do CSV i od razu wczytuje plik ponownie, żeby potwierdzić,
+        że eksport jest poprawny (ta sama liczba rekordów i kolumn)."""
+        path = _require_path(path, (".csv",), "pliku CSV")
+        self.session.export_current(path)
+        reloaded, _ = load_csv(path)
+        expected = self.session.current.shape
+        if reloaded.shape != expected:
+            raise OSError(
+                f"Kontrola zapisu nie powiodła się: zapisano {expected[0]}×{expected[1]}, "
+                f"a ponownie wczytano {reloaded.shape[0]}×{reloaded.shape[1]}. Zapisz plik ponownie."
+            )
+        return ExportResult(path, *reloaded.shape)
+
+    def export_report(self, path: str | Path) -> Path:
+        """Raport zmian: ``.md`` — pełny raport przed/po z dziennikiem, ``.csv`` — sam dziennik."""
+        path = _require_path(path, (".md", ".csv"), "raportu")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.suffix.lower() == ".csv":
+                self.session.export_audit_log(path)
+            else:
+                path.write_text(build_session_report(self.session), encoding="utf-8")
+        except OSError as exc:
+            raise OSError(f"Nie można zapisać pliku {path}: {exc}. {WRITE_HINT}") from exc
+        return path
+
+    def export_chart(self, spec: ChartSpec, path: str | Path) -> Path:
+        """Zapis wykresu do PNG / PDF / SVG. Wykres jest budowany od nowa w stałym rozmiarze,
+        więc plik nie zależy od tego, jak duże jest okno aplikacji."""
+        path = _require_path(path, EXPORT_FORMATS, "wykresu")
+        return save_figure(self.build_chart(spec), path)
 
 
 # Strategie i akcje pokazywane w GUI: wartość techniczna → opis dla użytkownika

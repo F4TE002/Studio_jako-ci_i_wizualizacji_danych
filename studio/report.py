@@ -14,6 +14,7 @@ from studio.loading import LoadInfo
 from studio.pipeline import PipelineResult
 from studio.profiling import DataProfile
 from studio.quality import QualityRule, check_rules, outlier_summary
+from studio.session import DataSession
 
 
 def _format_cell(value: Any) -> str:
@@ -174,6 +175,60 @@ def build_report(data: ReportInput) -> str:
         "",
         "## 7. Ostrzeżenia",
         "\n".join(f"- {w}" for w in data.pipeline.warnings) or "_(brak)_",
+        "",
+    ]
+    return "\n".join(sections)
+
+
+# ------------------------------------------------------------ raport z GUI (Lab. 9)
+
+
+def build_session_report(session: DataSession) -> str:
+    """Raport zmian dla sesji z GUI: operacje mogły być wykonane ręcznie, więc raport opiera
+    się wyłącznie na danych surowych, bieżących i dzienniku operacji."""
+    before, after = session.profile(raw=True), session.profile()
+    info = session.source
+    invalid_before = sum(sum(t.values()) for t in before.invalid_tokens.values())
+    invalid_after = sum(sum(t.values()) for t in after.invalid_tokens.values())
+    summary = pd.DataFrame(
+        [
+            ("Liczba rekordów", before.rows, after.rows),
+            ("Liczba kolumn", before.columns, after.columns),
+            ("Braki (komórki)", before.total_missing, after.total_missing),
+            ("Pełne duplikaty", before.duplicate_rows, after.duplicate_rows),
+            ("Błędne tokeny w kolumnach liczbowych", invalid_before, invalid_after),
+        ],
+        columns=["miara", "przed", "po"],
+    ).set_index("miara")
+    audit = session.audit_frame()
+    profile_cols = ["dtype", "missing", "missing_pct", "unique", "constant"]
+    source_line = (
+        f"- Plik wejściowy: `{info.path.as_posix()}` — separator: {info.separator_name}, "
+        f"kodowanie: `{info.encoding}`, pominięte wadliwe wiersze: {info.skipped_bad_lines}"
+        if info
+        else "- Dane przekazane bezpośrednio (bez pliku)"
+    )
+    sections = [
+        "# Raport zmian — sesja aplikacji",
+        "",
+        "## 1. Źródło",
+        source_line,
+        "",
+        "## 2. Podsumowanie przed / po",
+        markdown_table(summary),
+        "",
+        "## 3. Dziennik operacji (ślad zmian)",
+        "Każdy wiersz to jedna operacja wykonana w aplikacji, z parametrami i liczbą rekordów "
+        "przed i po. Kolumna `unrelated_columns_unchanged` potwierdza, że operacja nie zmieniła "
+        "kolumn spoza swojego zakresu.",
+        "",
+        markdown_table(audit, index=False) if len(audit) else "_(nie wykonano żadnej operacji)_",
+        "",
+        "## 4. Profil kolumn po zmianach",
+        markdown_table(after.column_table[profile_cols]),
+        "",
+        "## 5. Statystyki opisowe kolumn liczbowych",
+        markdown_table(_describe_comparison(before, after)),
         "",
     ]
     return "\n".join(sections)
