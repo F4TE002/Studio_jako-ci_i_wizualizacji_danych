@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, ttk
 from typing import Any, Callable, Protocol, TypeVar
 
 import pandas as pd
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
 
 from studio.gui.controller import (
     MISSING_LABELS,
     OUTLIER_ACTION_LABELS,
     RANGE_ACTION_LABELS,
     AppController,
+    ParameterError,
 )
 from studio.gui.widgets import ChoiceBox, DataTable, LabeledChoice, labeled_entry
-from studio.visualization import AGG_NAMES, CHART_NAMES
+from studio.visualization import AGG_NAMES, CHART_NAMES, ChartSpec
 
 T = TypeVar("T")
 PREVIEW_ROWS = 200
@@ -343,15 +347,25 @@ class ChartTab(ttk.Frame):
 
         self.hint = ttk.Label(form, text="", wraplength=330, foreground="#52514e")
         self.hint.grid(row=8, column=0, columnspan=2, sticky="w", pady=(8, 4))
-        ttk.Button(form, text="Sprawdź parametry", command=self._check).grid(row=9, column=1, sticky="e", **PAD)
+        buttons = ttk.Frame(form)
+        buttons.grid(row=9, column=0, columnspan=2, sticky="e", pady=4)
+        ttk.Button(buttons, text="Sprawdź parametry", command=self._check).pack(side="left", padx=(0, 6))
+        self.draw_button = ttk.Button(buttons, text="Rysuj wykres", command=self.draw)
+        self.draw_button.pack(side="left", padx=(0, 6))
+        self.save_button = ttk.Button(buttons, text="Zapisz wykres…", command=self.save_chart)
+        self.save_button.pack(side="left")
         self.result = ttk.Label(form, text="", wraplength=330)
         self.result.grid(row=10, column=0, columnspan=2, sticky="w")
 
+        # Podgląd: canvas matplotlib osadzony w ramce; przy każdym rysowaniu poprzedni jest usuwany.
         self.preview = ttk.LabelFrame(self, text="Podgląd wykresu", padding=8)
         self.preview.pack(side="left", fill="both", expand=True, padx=(8, 0))
-        ttk.Label(
-            self.preview, text="Tu zostanie osadzony wykres (Lab. 9).", foreground="#898781"
-        ).pack(expand=True)
+        self.placeholder = ttk.Label(self.preview, text="", foreground="#898781", wraplength=500, justify="center")
+        self.canvas: FigureCanvasTkAgg | None = None
+        self.toolbar: NavigationToolbar2Tk | None = None
+        self.figure: Figure | None = None
+        self.spec: ChartSpec | None = None  # parametry narysowanego wykresu (do eksportu)
+        self._show_placeholder("Wybierz parametry i kliknij „Rysuj wykres”.")
 
     def _choice(self, form: ttk.Frame, row: int, label: str, optional: bool = False) -> ChoiceBox:
         ttk.Label(form, text=label).grid(row=row, column=0, sticky="w")
@@ -391,9 +405,107 @@ class ChartTab(ttk.Frame):
 
         spec = self.runner.run(check, lambda s: "Parametry wykresu poprawne.")
         if spec is None:
-            self.result.configure(text="✗ Wykres zablokowany — szczegóły w komunikacie.", foreground="#b8302f")
+            self._blocked()
         else:
             self.result.configure(text="✓ Parametry poprawne — wykres można narysować.", foreground="#006300")
+
+    def _blocked(self) -> None:
+        self.result.configure(text="✗ Wykres zablokowany — szczegóły w komunikacie.", foreground="#b8302f")
+
+    # ------------------------------------------------------------ osadzanie wykresu
+
+    def draw(self) -> None:
+        """Rysuje wykres z bieżących parametrów; błędny wybór → komunikat, stary wykres zostaje."""
+        def build() -> tuple[ChartSpec, Figure]:
+            spec = self.current_spec()
+            return spec, self.controller.build_chart(spec)
+
+        built = self.runner.run(build, lambda b: f"Narysowano: {b[1].axes[0].get_title(loc='left')}")
+        if built is None:
+            self._blocked()
+            return
+        self.spec, figure = built
+        self._show_figure(figure)
+        self.result.configure(text="✓ Wykres narysowany.", foreground="#006300")
+
+    def _show_figure(self, figure: Figure) -> None:
+        self._clear_preview()
+        self.figure = figure
+        self.canvas = FigureCanvasTkAgg(figure, master=self.preview)
+        # pasek matplotlib: przybliżanie, przesuwanie, powrót do widoku wyjściowego
+        self.toolbar = NavigationToolbar2Tk(self.canvas, self.preview, pack_toolbar=False)
+        self.toolbar.update()
+        self.toolbar.pack(side="bottom", fill="x")
+        self.canvas.get_tk_widget().pack(fill="both", expand=True)
+        self.canvas.draw()
+        self._update_buttons()
+
+    def _clear_preview(self) -> None:
+        """Usuwa poprzedni canvas i pasek narzędzi. Bez tego każde rysowanie dokładałoby nowy
+        widżet pod starym, a stare wykresy zostawałyby w pamięci.
+        Kolejność ma znaczenie: figura jest czyszczona, póki jej pasek narzędzi jeszcze istnieje."""
+        if self.figure is not None:
+            self.figure.clear()  # zwalnia osie i dane wykresu (Figure nie jest w pyplot)
+            self.figure = None
+        if self.toolbar is not None:
+            self.toolbar.destroy()
+            self.toolbar = None
+        if self.canvas is not None:
+            self.canvas.get_tk_widget().destroy()
+            self.canvas = None
+        self.placeholder.pack_forget()
+
+    def _show_placeholder(self, text: str) -> None:
+        self._clear_preview()
+        self.spec = None
+        self.placeholder.configure(text=text)
+        self.placeholder.pack(expand=True)
+        self._update_buttons()
+
+    def data_changed(self, new_file: bool) -> None:
+        """Po zmianie zbioru wykres jest rysowany ponownie z tymi samymi parametrami (np. żeby
+        zobaczyć efekt czyszczenia). Gdy to niemożliwe — podgląd jest czyszczony z wyjaśnieniem."""
+        if self.spec is None:
+            return
+        if new_file or not self.controller.has_data:
+            self._show_placeholder("Wczytano inne dane — wybierz parametry i narysuj wykres ponownie.")
+            return
+        try:
+            figure = self.controller.build_chart(self.spec)
+        except ValueError as exc:  # ChartError: np. kolumna zniknęła albo stała się stała
+            self._show_placeholder(f"Dane się zmieniły i poprzedni wykres nie jest już poprawny:\n{exc}")
+            return
+        self._show_figure(figure)
+        self.result.configure(text="↻ Wykres odświeżony po zmianie danych.", foreground="#1c5cab")
+
+    def save_chart(self, path: str | None = None) -> Path | None:
+        """Zapis narysowanego wykresu do PNG/PDF/SVG (format wg rozszerzenia)."""
+        if self.spec is None:
+            self.runner.run(self._require_chart)
+            return None
+        if path is None:
+            path = filedialog.asksaveasfilename(
+                parent=self,
+                title="Zapisz wykres",
+                initialdir=Path("output") if Path("output").is_dir() else Path.cwd(),
+                initialfile="wykres.png",
+                defaultextension=".png",
+                filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg")],
+            )
+            if not path:
+                return None  # użytkownik anulował
+        spec = self.spec
+        return self.runner.run(
+            lambda: self.controller.export_chart(spec, path),
+            lambda p: f"Zapisano wykres: {p}",
+        )
+
+    @staticmethod
+    def _require_chart() -> None:
+        raise ParameterError("Najpierw narysuj wykres (przycisk „Rysuj wykres”).")
+
+    def _update_buttons(self) -> None:
+        self.save_button.configure(state="normal" if self.spec is not None else "disabled")
 
     def refresh(self) -> None:
         kind = self.kind.value
@@ -407,4 +519,6 @@ class ChartTab(ttk.Frame):
         for name, entry in (("bins", self.bins_entry), ("x_bins", self.x_bins_entry), ("trim", self.trim_entry)):
             entry.configure(state="normal" if name in active else "disabled")
         self.hint.configure(text=KIND_HINTS[kind])
+        self.draw_button.configure(state="normal" if self.controller.has_data else "disabled")
+        self._update_buttons()
         self.result.configure(text="")

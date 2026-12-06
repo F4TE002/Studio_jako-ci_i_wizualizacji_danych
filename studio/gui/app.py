@@ -1,4 +1,4 @@
-"""Główne okno aplikacji (Lab. 8).
+"""Główne okno aplikacji (Lab. 8–9).
 
 Uruchomienie::
 
@@ -99,6 +99,10 @@ class MainWindow(ttk.Frame):
         ttk.Checkbutton(bar, text="Pomijaj wadliwe wiersze", variable=self.skip_bad_lines).pack(side="left", padx=12)
         self.reset_button = ttk.Button(bar, text="Reset do danych surowych", command=self.reset)
         self.reset_button.pack(side="right")
+        self.report_button = ttk.Button(bar, text="Zapisz raport…", command=self.save_report)
+        self.report_button.pack(side="right", padx=(0, 6))
+        self.csv_button = ttk.Button(bar, text="Zapisz CSV…", command=self.save_csv)
+        self.csv_button.pack(side="right", padx=(0, 6))
 
     def _build_statusbar(self) -> None:
         bar = ttk.Frame(self, padding=(8, 4))
@@ -173,16 +177,57 @@ class MainWindow(ttk.Frame):
     def reset(self) -> None:
         self.run(self.controller.reset, lambda _: "Przywrócono dane surowe — dziennik zachowuje historię.")
 
+    # ----------------------------------------------------------------- eksport
+
+    def _ask_save_path(self, title: str, initialfile: str, filetypes: list[tuple[str, str]]) -> str:
+        initial = Path("output")
+        return filedialog.asksaveasfilename(
+            parent=self,
+            title=title,
+            initialdir=initial if initial.is_dir() else Path.cwd(),
+            initialfile=initialfile,
+            defaultextension=Path(initialfile).suffix,
+            filetypes=filetypes,
+        )
+
+    def save_csv(self, path: str | Path | None = None) -> bool:
+        """Zapis bieżących (oczyszczonych) danych; plik jest od razu wczytywany ponownie do kontroli."""
+        if path is None:
+            path = self._ask_save_path("Zapisz oczyszczone dane", "cleaned.csv", [("Pliki CSV", "*.csv")])
+            if not path:
+                return False  # anulowano
+        result = self.run(
+            lambda: self.controller.export_cleaned_csv(path),
+            lambda r: f"Zapisano {r.path.name}: {r.rows} rekordów × {r.columns} kolumn (sprawdzono ponownym odczytem)",
+        )
+        return result is not None
+
+    def save_report(self, path: str | Path | None = None) -> bool:
+        """Raport zmian (.md) albo sam dziennik operacji (.csv)."""
+        if path is None:
+            path = self._ask_save_path(
+                "Zapisz raport zmian",
+                "raport_zmian.md",
+                [("Raport Markdown", "*.md"), ("Dziennik operacji CSV", "*.csv")],
+            )
+            if not path:
+                return False
+        result = self.run(lambda: self.controller.export_report(path), lambda p: f"Zapisano raport: {p.name}")
+        return result is not None
+
     # ------------------------------------------------------------ odświeżanie
 
     def _on_change(self, change: Change) -> None:
         self.refresh_all()
+        self.chart_tab.data_changed(new_file=change is Change.LOADED)
 
     def refresh_all(self) -> None:
         for tab in (self.data_tab, self.profile_tab, self.cleaning_tab, self.chart_tab):
             tab.refresh()
         self.status.configure(text=self.controller.status_text())
-        self.reset_button.configure(state="normal" if self.controller.has_data else "disabled")
+        state = "normal" if self.controller.has_data else "disabled"
+        for button in (self.reset_button, self.csv_button, self.report_button):
+            button.configure(state=state)
 
 
 def _enable_high_dpi() -> None:

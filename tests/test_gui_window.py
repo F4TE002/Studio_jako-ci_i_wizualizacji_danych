@@ -106,3 +106,78 @@ def test_unexpected_error_is_reported_not_fatal(window):
         win.winfo_toplevel().report_callback_exception(type(exc), exc, exc.__traceback__)
     assert notifier.errors[-1][0] == "Nieoczekiwany błąd"
     assert win.winfo_exists()
+
+
+# ---------------------------------------------------------------- Lab. 9
+
+
+def _draw_histogram(win, column: str = "price") -> None:
+    tab = win.chart_tab
+    tab.kind.select("histogram")
+    tab.refresh()
+    tab.x.variable.set(column)
+    tab.draw()
+
+
+def _canvas_widgets(tab) -> list:
+    return [w for w in tab.preview.winfo_children() if isinstance(w, tk.Canvas)]
+
+
+def test_chart_is_embedded_and_previous_canvas_removed(window, test_data):
+    win, notifier = window
+    win.open_path(test_data / "comma.csv")
+    tab = win.chart_tab
+    assert str(tab.save_button.cget("state")) == "disabled"  # nic jeszcze nie narysowano
+
+    _draw_histogram(win, "price")
+    first = tab.canvas.get_tk_widget()
+    assert tab.figure.axes and str(tab.save_button.cget("state")) == "normal"
+
+    _draw_histogram(win, "area")  # drugi wykres zastępuje pierwszy
+    assert not first.winfo_exists()
+    assert len(_canvas_widgets(tab)) == 1
+    assert tab.spec.x == "area"
+    assert not notifier.errors
+
+
+def test_invalid_chart_keeps_previous_preview(window, test_data):
+    win, notifier = window
+    win.open_path(test_data / "comma.csv")
+    _draw_histogram(win, "price")
+    shown = win.chart_tab.figure
+    win.chart_tab.x.variable.set("")  # brak wyboru kolumny
+    win.chart_tab.draw()
+    assert notifier.errors[-1][0] == "Niepoprawne parametry"
+    assert win.chart_tab.figure is shown  # poprzedni wykres zostaje
+
+
+def test_chart_follows_data_changes(window, test_data):
+    win, _ = window
+    win.open_path(test_data / "quality_problems.csv")
+    win.cleaning_tab._run_pipeline()
+    _draw_histogram(win, "price")
+    before = win.chart_tab.figure
+    win.controller.drop_duplicates()  # zmiana danych → wykres rysowany ponownie
+    assert win.chart_tab.figure is not before and win.chart_tab.canvas is not None
+    assert "odświeżony" in win.chart_tab.result.cget("text")
+
+    win.open_path(test_data / "comma.csv")  # inny plik → podgląd wyczyszczony
+    assert win.chart_tab.canvas is None and win.chart_tab.spec is None
+
+
+def test_save_from_window_and_write_error(window, test_data, tmp_path):
+    win, notifier = window
+    win.open_path(test_data / "comma.csv")
+    win.chart_tab.save_chart(str(tmp_path / "w.png"))
+    assert notifier.errors[-1][1].startswith("Najpierw narysuj wykres")
+
+    _draw_histogram(win, "price")
+    for suffix in (".png", ".svg"):
+        assert win.chart_tab.save_chart(str(tmp_path / f"w{suffix}")) is not None
+    assert win.save_csv(tmp_path / "cleaned.csv") and "ponownym odczytem" in win.message.cget("text")
+    assert win.save_report(tmp_path / "raport.md")
+
+    (tmp_path / "zajety.csv").mkdir()
+    assert win.save_csv(tmp_path / "zajety.csv") is False
+    assert notifier.errors[-1][0] == "Błąd pliku"
+    assert win.winfo_exists()
