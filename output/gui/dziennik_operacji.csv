@@ -1,0 +1,30 @@
+step,timestamp,operation,columns,params,rows_before,rows_after,rows_affected,cells_changed,unrelated_columns_unchanged
+1,2026-12-06T17:53:18,usunięcie duplikatów,,subset=wszystkie kolumny; keep=first; removed_rows=200,20840,20640,200,0,True
+2,2026-12-06T17:53:18,konwersja na liczby,MedInc,"invalid_tokens={'--': 1, 'do sprawdzenia': 1, '?': 1, 'error': 1, 'nieznane': 1, 'brak': 1}",20640,20640,6,6,True
+3,2026-12-06T17:53:18,konwersja na liczby,HouseAge,"invalid_tokens={'brak': 1, 'error': 1, '--': 1, 'do sprawdzenia': 1, 'nieznane': 1, '?': 1}",20640,20640,6,6,True
+4,2026-12-06T17:53:18,konwersja na liczby,Population,"invalid_tokens={'do sprawdzenia': 1, '?': 1, 'error': 1, 'brak': 1, 'nieznane': 1, '--': 1}",20640,20640,6,6,True
+5,2026-12-06T17:53:18,konwersja na liczby,MedHouseVal,"invalid_tokens={'?': 1, 'do sprawdzenia': 1, 'nieznane': 1, '--': 1, 'brak': 1, 'error': 1}",20640,20640,6,6,True
+6,2026-12-06T17:53:18,reguła zakresu,Longitude,"rule=Longitude ∈ [-124.5, -114]; action=set_nan",20640,20640,10,10,True
+7,2026-12-06T17:53:18,reguła zakresu,Latitude,"rule=Latitude ∈ [32.5, 42]; action=set_nan",20640,20640,10,10,True
+8,2026-12-06T17:53:18,reguła zakresu,HouseAge,"rule=HouseAge ∈ [1, 52]; action=set_nan",20640,20640,10,10,True
+9,2026-12-06T17:53:18,reguła zakresu,MedInc,"rule=MedInc ∈ [0.4999, 15.0001]; action=set_nan",20640,20640,30,30,True
+10,2026-12-06T17:53:18,reguła zakresu,AveRooms,"rule=AveRooms ∈ [0.5, 50]; action=set_nan",20640,20640,39,39,True
+11,2026-12-06T17:53:18,reguła zakresu,AveBedrms,"rule=AveBedrms ∈ [0.1, +∞]; action=set_nan",20640,20640,10,10,True
+12,2026-12-06T17:53:18,reguła zakresu,Population,"rule=Population ∈ [1, +∞]; action=set_nan",20640,20640,10,10,True
+13,2026-12-06T17:53:18,reguła zakresu,AveOccup,"rule=AveOccup ∈ [0.5, 20]; action=set_nan",20640,20640,40,40,True
+14,2026-12-06T17:53:18,reguła zakresu,MedHouseVal,"rule=MedHouseVal ∈ [0.14999, 5.00001]; action=set_nan",20640,20640,10,10,True
+15,2026-12-06T17:53:18,obsługa braków,MedHouseVal,strategy=drop; removed_rows=136,20640,20504,136,0,True
+16,2026-12-06T17:53:18,obsługa braków,MedInc,strategy=median; fill_value=3.536,20504,20504,156,156,True
+17,2026-12-06T17:53:18,obsługa braków,HouseAge,strategy=median; fill_value=29.0,20504,20504,136,136,True
+18,2026-12-06T17:53:18,obsługa braków,AveRooms,strategy=median; fill_value=5.2288557213930345,20504,20504,159,159,True
+19,2026-12-06T17:53:18,obsługa braków,AveBedrms,strategy=median; fill_value=1.0487302838309502,20504,20504,130,130,True
+20,2026-12-06T17:53:18,obsługa braków,Population,strategy=median; fill_value=1166.0,20504,20504,136,136,True
+21,2026-12-06T17:53:18,obsługa braków,AveOccup,strategy=median; fill_value=2.8180159733394623,20504,20504,160,160,True
+22,2026-12-06T17:53:18,obsługa braków,Latitude,strategy=median; fill_value=34.26,20504,20504,130,130,True
+23,2026-12-06T17:53:18,obsługa braków,Longitude,strategy=median; fill_value=-118.49,20504,20504,130,130,True
+24,2026-12-06T17:53:18,outliery (IQR),"MedInc, MedInc_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=-0.678262; upper=7.980237,20504,20504,687,0,True
+25,2026-12-06T17:53:18,outliery (IQR),"AveRooms, AveRooms_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=2.049386; upper=8.437337,20504,20504,514,0,True
+26,2026-12-06T17:53:18,outliery (IQR),"AveBedrms, AveBedrms_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=0.867629; upper=1.237727,20504,20504,1425,0,True
+27,2026-12-06T17:53:18,outliery (IQR),"Population, Population_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=-606.5; upper=3117.5,20504,20504,1206,0,True
+28,2026-12-06T17:53:18,outliery (IQR),"AveOccup, AveOccup_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=1.172399; upper=4.538341,20504,20504,724,0,True
+29,2026-12-06T17:53:18,outliery (IQR),"MedHouseVal, MedHouseVal_outlier_iqr",method=IQR; factor=1.5; action=flag; lower=-0.9805; upper=4.8235,20504,20504,1064,0,True
