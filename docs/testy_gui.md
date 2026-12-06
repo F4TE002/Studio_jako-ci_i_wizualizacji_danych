@@ -1,10 +1,10 @@
-# Testy GUI (Lab. 8)
+# Testy GUI i eksportu (Lab. 8–9)
 
 Uruchomienie aplikacji: `python -m studio.gui` (opcjonalnie z plikiem: `python -m studio.gui data/raw/california_housing_projekt2.csv`).
 
 Każdy scenariusz ma odpowiednik automatyczny: logika w `tests/test_gui_controller.py`
-(bez okna), a zachowanie okna w `tests/test_gui_window.py` (prawdziwe okno Tk, ukryte;
-komunikaty przechwytywane zamiast okienek `messagebox`). Kolumna „Ręcznie” służy do
+i `tests/test_export.py` (bez okna), a zachowanie okna w `tests/test_gui_window.py`
+(prawdziwe okno Tk, ukryte; komunikaty przechwytywane zamiast okienek `messagebox`). Kolumna „Ręcznie” służy do
 potwierdzenia scenariusza przed obroną.
 
 | # | Scenariusz | Oczekiwany rezultat | Test automatyczny | Ręcznie |
@@ -26,8 +26,25 @@ potwierdzenia scenariusza przed obroną.
 | 15 | Operacja przed wczytaniem pliku | Komunikat „Najpierw wczytaj plik CSV” | `test_operations_without_data_give_clear_message` | ☐ |
 | 16 | Nieprzewidziany wyjątek w obsłudze zdarzenia | Okno „Nieoczekiwany błąd”, aplikacja działa dalej | `test_unexpected_error_is_reported_not_fatal` | ☐ |
 
-Wynik ostatniego uruchomienia testów automatycznych: **143 testy, 143 zaliczone**
-(w tym 5 testów okna Tk).
+### Lab. 9 — osadzenie wykresu i eksport
+
+| # | Scenariusz | Oczekiwany rezultat | Test automatyczny | Ręcznie |
+|---|---|---|---|---|
+| 17 | Wykres → histogram `MedInc` → „Rysuj wykres” | Wykres w oknie z paskiem narzędzi (przybliżanie, przesuwanie); „Zapisz wykres…” staje się aktywne | `test_chart_is_embedded_and_previous_canvas_removed` | ☐ |
+| 18 | Narysuj drugi wykres (np. punktowy) | Nowy wykres **zastępuje** poprzedni — w podglądzie jest dokładnie jeden canvas | `test_chart_is_embedded_and_previous_canvas_removed` | ☐ |
+| 19 | Wyczyść wybór kolumny / wybierz niepoprawne parametry → „Rysuj wykres” | Komunikat z przyczyną; poprzedni wykres zostaje w oknie | `test_invalid_chart_keeps_previous_preview` | ☐ |
+| 20 | Przy narysowanym wykresie wykonaj operację czyszczenia | Wykres rysuje się ponownie („↻ Wykres odświeżony po zmianie danych”); po wczytaniu innego pliku podgląd jest czyszczony | `test_chart_follows_data_changes` | ☐ |
+| 21 | „Zapisz wykres…” jako PNG, PDF i SVG | Pliki otwierają się w przeglądarce obrazów / PDF | `test_exported_chart_can_be_opened`, `test_save_from_window_and_write_error` | ☐ |
+| 22 | Po pipeline: „Zapisz CSV…” → otwórz zapisany plik w aplikacji | Pasek stanu: „… rekordów × … kolumn (sprawdzono ponownym odczytem)”; ponowne wczytanie daje 20 504 × 15 | `test_exported_csv_reloads_with_same_content` | ☐ |
+| 23 | „Zapisz raport…” jako `.md` i jako `.csv` | `.md` — raport zmian (podsumowanie przed/po, dziennik, profil); `.csv` — dziennik operacji | `test_report_md_and_audit_csv` | ☐ |
+| 24 | Zapis do katalogu tylko do odczytu albo do pliku otwartego w Excelu | Okno „Błąd pliku” z podpowiedzią „wybierz inny katalog lub zamknij plik…”; dane nienaruszone | `test_write_error_gives_message_with_hint`, `test_save_from_window_and_write_error` | ☐ |
+| 25 | Zapis z nieobsługiwanym rozszerzeniem (np. `wykres.jpg`, `dane.xlsx`) | Komunikat z listą dozwolonych formatów; żaden plik nie powstaje | `test_wrong_export_name_is_rejected` | ☐ |
+| 26 | „Zapisz wykres…” zanim cokolwiek narysowano | Przycisk nieaktywny; wywołane z kodu → komunikat „Najpierw narysuj wykres” | `test_save_from_window_and_write_error` | ☐ |
+
+Przykładowe pliki z eksportu (te same funkcje co przyciski w oknie): `output/gui/`.
+
+Wynik ostatniego uruchomienia testów automatycznych: **157 testów, 157 zaliczonych**
+(w tym 9 testów okna Tk).
 
 ## Brak ukrytych zmiennych globalnych
 

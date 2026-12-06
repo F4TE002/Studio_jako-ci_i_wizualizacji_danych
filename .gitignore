@@ -6,3 +6,6 @@ venv/
 .env
 .idea/
 .vscode/
+
+# Notatki prywatne (nie do repozytorium)
+docs/przewodnik_po_kodzie.md
