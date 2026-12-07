@@ -1,4 +1,4 @@
-"""Wykresy (Lab. 7): histogram, punktowy, pudełkowy, słupkowy oraz mapa korelacji.
+"""Wykresy: histogram, punktowy, pudełkowy, słupkowy oraz mapa korelacji.
 
 Zasady:
 * każda funkcja zwraca :class:`matplotlib.figure.Figure` (bez ``pyplot`` i bez stanu
@@ -538,7 +538,7 @@ def save_figure(fig: Figure, path: str | Path, dpi: int = 150) -> Path:
 
 
 def valid_columns(frame: pd.DataFrame, kind: ChartKind, role: Literal["x", "y", "hue"]) -> list[str]:
-    """Kolumny, które przejdą walidację w danej roli — do dynamicznych list w GUI (Lab. 8)."""
+    """Kolumny, które przejdą walidację w danej roli — do dynamicznych list w GUI."""
     def check(column: str) -> None:
         if kind == "histogram" or (kind == "scatter" and role in ("x", "y")) or (kind in ("box",) and role == "y"):
             numeric_values(frame, column)

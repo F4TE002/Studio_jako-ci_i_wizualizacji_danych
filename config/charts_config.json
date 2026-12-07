@@ -1,5 +1,5 @@
 {
-  "_opis": "Zestaw wykresów Lab. 7 dla zbioru referencyjnego (nazwy kolumn scikit-learn). compare=true → panele przed/po czyszczeniu; compare=false → tylko dane oczyszczone. Wykresy dla nieistniejących kolumn są pomijane z ostrzeżeniem.",
+  "_opis": "Zestaw wykresów dla zbioru referencyjnego (nazwy kolumn scikit-learn). compare=true → panele przed/po czyszczeniu; compare=false → tylko dane oczyszczone. Wykresy dla nieistniejących kolumn są pomijane z ostrzeżeniem.",
 
   "formats": [".png", ".svg"],
   "correlation_methods": ["pearson", "spearman"],

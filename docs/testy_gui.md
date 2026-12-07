@@ -1,4 +1,4 @@
-# Testy GUI i eksportu (Lab. 8–9)
+# Testy GUI i eksportu
 
 Uruchomienie aplikacji: `python -m studio.gui` (opcjonalnie z plikiem: `python -m studio.gui data/raw/california_housing_projekt2.csv`).
 
@@ -26,7 +26,7 @@ potwierdzenia scenariusza przed obroną.
 | 15 | Operacja przed wczytaniem pliku | Komunikat „Najpierw wczytaj plik CSV” | `test_operations_without_data_give_clear_message` | ☐ |
 | 16 | Nieprzewidziany wyjątek w obsłudze zdarzenia | Okno „Nieoczekiwany błąd”, aplikacja działa dalej | `test_unexpected_error_is_reported_not_fatal` | ☐ |
 
-### Lab. 9 — osadzenie wykresu i eksport
+### Wykres w oknie i eksport
 
 | # | Scenariusz | Oczekiwany rezultat | Test automatyczny | Ręcznie |
 |---|---|---|---|---|

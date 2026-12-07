@@ -1,11 +1,11 @@
-"""Kamień milowy Lab. 7: zestaw wykresów przed/po czyszczeniu + analiza korelacji.
+"""Skrypt wsadowy: zestaw wykresów przed/po czyszczeniu + analiza korelacji.
 
 Użycie::
 
     python -m studio.charts_cli data/raw/california_housing_projekt2.csv
     python -m studio.charts_cli dane.csv --charts config/charts_config.json --out output/charts
 
-Skrypt wczytuje dane, wykonuje pipeline czyszczenia z Lab. 6 (w pamięci, deterministycznie),
+Skrypt wczytuje dane, wykonuje pipeline czyszczenia z konfiguracji (w pamięci, deterministycznie),
 a następnie rysuje wykresy z pliku konfiguracji i zapisuje raport korelacji.
 """
 
@@ -202,7 +202,7 @@ def run(args: argparse.Namespace) -> list[Path]:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Wykresy przed/po czyszczeniu i korelacja (Lab. 7).")
+    parser = argparse.ArgumentParser(description="Wykresy przed/po czyszczeniu i korelacja.")
     parser.add_argument("input", type=Path, help="plik CSV do analizy")
     parser.add_argument("--config", type=Path, default=DEFAULT_CLEANING_CONFIG, help="reguły czyszczenia (JSON)")
     parser.add_argument("--charts", type=Path, default=DEFAULT_CHARTS_CONFIG, help="zestaw wykresów (JSON)")

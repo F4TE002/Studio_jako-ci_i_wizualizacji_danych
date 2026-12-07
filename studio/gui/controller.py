@@ -265,7 +265,7 @@ class AppController:
         return self._apply(lambda s: s.handle_outliers(column, factor, action))  # type: ignore[arg-type]
 
     def run_config_pipeline(self) -> PipelineResult:
-        """Wykonuje pełny pipeline z pliku konfiguracji (ten sam co w Lab. 6)."""
+        """Wykonuje pełny pipeline z pliku konfiguracji (ten sam co w skrypcie ``studio.cli``)."""
         config = load_config(self.cleaning_config)
         result = run_pipeline(self.session, config)
         self._notify(Change.MODIFIED)

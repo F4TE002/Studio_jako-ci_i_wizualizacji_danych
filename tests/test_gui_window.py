@@ -108,7 +108,7 @@ def test_unexpected_error_is_reported_not_fatal(window):
     assert win.winfo_exists()
 
 
-# ---------------------------------------------------------------- Lab. 9
+# ------------------------------------------------- wykres w oknie i eksport
 
 
 def _draw_histogram(win, column: str = "price") -> None:

@@ -1,4 +1,4 @@
-"""Interfejs graficzny Tkinter/ttk (Lab. 8–9).
+"""Interfejs graficzny Tkinter/ttk.
 
 * ``controller`` – logika i stan aplikacji, bez zależności od Tkinter (testowalna),
 * ``widgets``    – wspólne elementy (tabela danych, listy wyboru, komunikaty),

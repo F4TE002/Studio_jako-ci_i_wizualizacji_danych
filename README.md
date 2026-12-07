@@ -1,22 +1,13 @@
 # Studio jakości i wizualizacji danych
 
-Projekt 2 z przedmiotu **Programowanie V** — aplikacja prowadząca użytkownika od wczytania
-pliku CSV przez diagnozę i czyszczenie danych do wizualizacji i eksportu wyników.
-Każda operacja zmieniająca zbiór jest zapisywana w dzienniku (ślad zmian), więc wynik
+Projekt 2 z przedmiotu **Programowanie V**: aplikacja okienkowa, która prowadzi użytkownika
+od wczytania pliku CSV przez diagnozę i czyszczenie danych do wizualizacji i eksportu
+wyników. Każda operacja zmieniająca zbiór trafia do dziennika (ślad zmian), więc wynik
 da się uzasadnić i odtworzyć.
-
-## Stan realizacji
-
-| Etap | Zakres | Status |
-|---|---|---|
-| Lab. 6 | Pandas: profil danych, reguły jakości, pipeline czyszczenia, raport przed/po, `cleaned.csv` | ✅ gotowe |
-| Lab. 7 | Matplotlib/Seaborn: histogram, punktowy, pudełkowy, słupkowy, korelacja; wykresy przed/po; eksport PNG/SVG/PDF | ✅ gotowe |
-| Lab. 8 | GUI Tkinter/ttk: wczytywanie, podgląd, profil, operacje czyszczenia, wybór parametrów wykresu | ✅ gotowe |
-| Lab. 9 | Osadzenie wykresu w oknie, zapis CSV / raportu / wykresu PNG-PDF-SVG z GUI, testy eksportu, dokumentacja | ✅ gotowe |
 
 ## Wymagania i instalacja
 
-- Python ≥ 3.10 (testowane na 3.14, pandas 3.0)
+- Python ≥ 3.10 (testowane na 3.14, pandas 3.0), Tkinter (w standardowej instalacji Pythona)
 
 ```bash
 python -m venv .venv
@@ -24,106 +15,76 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Szybki start
-
-```bash
-pip install -r requirements.txt
-python -m studio.gui data/raw/california_housing_projekt2.csv   # aplikacja
-python -m pytest                                                # testy
-```
-
 ## Uruchomienie
 
-Zbiór referencyjny od prowadzącego: `data/raw/california_housing_projekt2.csv`
-(zmodyfikowany California Housing w wariancie nazw kolumn scikit-learn).
-
-### Lab. 6 — profil, czyszczenie, raport
-
 ```bash
-python -m studio.cli data/raw/california_housing_projekt2.csv
+python -m studio.gui                                          # okno; plik wybierany przyciskiem „Otwórz CSV…”
+python -m studio.gui data/raw/california_housing_projekt2.csv # okno z od razu wczytanym plikiem
+python -m pytest                                              # testy
 ```
 
-Opcje: `--config` (reguły, domyślnie `config/cleaning_config.json`), `--out` (katalog,
-domyślnie `output`), `--sep ";"` (wymuszony separator), `--encoding cp1250`,
-`--skip-bad-lines` (pomija wadliwe wiersze zamiast przerywać).
+Zbiór referencyjny od prowadzącej: `data/raw/california_housing_projekt2.csv`
+(zmodyfikowany California Housing w wariancie nazw kolumn scikit-learn). Aplikacja
+przyjmuje też dowolny inny poprawny plik CSV.
 
-Wyniki w katalogu `output/`:
+## Funkcje aplikacji
 
-- `cleaned.csv` — oczyszczone dane (UTF-8, przecinek),
-- `report.md` — raport przed/po: profil, wykryte problemy, dziennik operacji, statystyki,
-- `audit_log.csv` — ślad zmian w formie tabeli.
-
-### Lab. 7 — wykresy przed/po i korelacja
-
-```bash
-python -m studio.charts_cli data/raw/california_housing_projekt2.csv
-```
-
-Skrypt wykonuje w pamięci ten sam pipeline czyszczenia co Lab. 6, a następnie rysuje zestaw
-wykresów z `config/charts_config.json` (opcje: `--charts`, `--config`, `--out`). Wyniki
-w `output/charts/`: wykresy PNG + SVG oraz `correlation_report.md`. Wnioski z analizy:
-[`docs/lab7_wnioski.md`](docs/lab7_wnioski.md).
-
-Pojedynczy wykres z kodu — tej samej funkcji używa aplikacja okienkowa:
-
-```python
-from studio.visualization import ChartSpec, build_chart, save_figure
-fig = build_chart(dane, ChartSpec("bar", x="MedInc", y="MedHouseVal", agg="mean", x_bins=5))
-save_figure(fig, "wykres.pdf")          # .png / .pdf / .svg
-```
-
-### Lab. 8 — aplikacja okienkowa
-
-```bash
-python -m studio.gui                                          # wybór pliku przyciskiem „Otwórz CSV…”
-python -m studio.gui data/raw/california_housing_projekt2.csv # od razu wczytuje plik
-```
+Przepływ pracy: **Otwórz CSV → Profil → Czyszczenie → Wykres → Zapisz CSV / raport / wykres.**
 
 - **Pasek narzędzi:** wybór pliku, separator i kodowanie (domyślnie wykrywane), opcja
-  pomijania wadliwych wierszy, reset do danych surowych.
-- **Dane:** podgląd pierwszych 200 rekordów — bieżących albo surowych.
+  pomijania wadliwych wierszy, „Zapisz CSV…”, „Zapisz raport…”, „Reset do danych surowych”.
+  Pasek stanu pokazuje plik, rozmiar danych bieżących i surowych oraz liczbę operacji.
+- **Dane:** podgląd pierwszych 200 rekordów, bieżących albo surowych.
 - **Profil:** liczba rekordów i kolumn, braki (liczba i %), pełne duplikaty, błędne wpisy
   z listą tokenów, kolumny stałe; tabela typów/braków/unikalności i statystyki opisowe.
-- **Czyszczenie:** pipeline z konfiguracji albo pojedyncze operacje z parametrami
+- **Czyszczenie:** cały pipeline z konfiguracji albo pojedyncze operacje z parametrami
   (duplikaty, konwersja typów, strategia braków, reguła zakresu z podglądem „Sprawdź (bez
   zmian)”, outliery IQR) oraz dziennik operacji na żywo.
-- **Wykres:** rodzaj wykresu i kolumny — listy zawierają tylko kolumny poprawne dla danego
-  wykresu i roli, nieużywane pola są wyłączone; „Sprawdź parametry” blokuje niepoprawny
-  wybór z komunikatem, „Rysuj wykres” pokazuje wykres w oknie (Lab. 9).
+- **Wykres:** rodzaj wykresu i kolumny. Listy zawierają tylko kolumny poprawne dla danego
+  wykresu i roli, nieużywane pola są wyłączone, niepoprawny wybór jest blokowany
+  z komunikatem. „Rysuj wykres” osadza wykres w oknie (`FigureCanvasTkAgg`) z paskiem
+  przybliżania i przesuwania. Poprzedni wykres jest przy tym usuwany, a po operacji
+  czyszczenia wykres rysuje się ponownie z tymi samymi parametrami.
+- **Eksport:**
+  - „Zapisz CSV…” zapisuje bieżące dane i od razu **wczytuje plik ponownie**, sprawdzając
+    liczbę rekordów i kolumn; wynik kontroli pojawia się w pasku stanu,
+  - „Zapisz raport…”: `.md` to raport zmian (przed/po, dziennik z parametrami i liczbą
+    rekordów przed/po, profil, statystyki), `.csv` to sam dziennik operacji,
+  - „Zapisz wykres…” zapisuje PNG, PDF albo SVG w stałym rozmiarze, niezależnie od okna.
+- **Błędy:** błędny lub pusty plik, złe kodowanie, zły typ kolumny, brak wyboru,
+  niepoprawne parametry reguły i błąd zapisu kończą się komunikatem z podpowiedzią.
+  Aplikacja działa dalej, a wcześniej wczytane dane zostają.
 
 Architektura: `studio/gui/controller.py` (`AppController`) trzyma stan i całą logikę bez
 zależności od Tkinter; okno (`studio/gui/app.py`) i zakładki (`tabs.py`) tylko wywołują
 kontroler i odświeżają się, gdy ten ogłosi zmianę zbioru. Każda akcja przechodzi przez
-`MainWindow.run`, które zamienia przewidziane błędy na komunikat — błędny plik ani zły
-parametr nie zamykają aplikacji. Scenariusze testów GUI: [`docs/testy_gui.md`](docs/testy_gui.md).
+`MainWindow.run`, które zamienia przewidziane błędy na komunikat. Logika danych (pakiet
+`studio/`) nie zależy od GUI, więc te same funkcje obsługują okno, skrypty i testy.
+Scenariusze testów GUI i eksportu: [`docs/testy_gui.md`](docs/testy_gui.md).
 
-### Lab. 9 — wykres w oknie i eksport wyników
+Przykładowe wyniki zapisane z aplikacji: `output/gui/` (raport zmian, dziennik, wykres
+słupkowy i punktowy w PNG i PDF).
 
-Pełny przepływ w aplikacji: **Otwórz CSV → Profil → Czyszczenie (pipeline albo pojedyncze
-operacje) → Wykres → Zapisz CSV / raport / wykres.**
+### Skrypty wsadowe (bez okna)
 
-- **Wykres w oknie:** „Rysuj wykres” osadza `Figure` przez `FigureCanvasTkAgg` razem z paskiem
-  narzędzi matplotlib (przybliżanie, przesuwanie). Przed narysowaniem nowego wykresu poprzedni
-  canvas, pasek i figura są usuwane, więc w podglądzie zawsze jest jeden wykres. Po operacji
-  czyszczenia wykres rysuje się ponownie z tymi samymi parametrami. Po wczytaniu innego pliku
-  podgląd jest czyszczony.
-- **„Zapisz CSV…”** zapisuje bieżące (oczyszczone) dane i od razu **wczytuje plik ponownie**,
-  sprawdzając liczbę rekordów i kolumn. Wynik kontroli pojawia się w pasku stanu.
-- **„Zapisz raport…”:** `.md` daje raport zmian (podsumowanie przed/po, dziennik operacji
-  z parametrami i liczbą rekordów przed/po, profil, statystyki), a `.csv` sam dziennik operacji.
-- **„Zapisz wykres…”** zapisuje PNG, PDF albo SVG (format wg rozszerzenia). Wykres jest
-  budowany od nowa w stałym rozmiarze, niezależnie od wielkości okna.
-- **Błędy zapisu:** zły katalog, brak uprawnień, plik otwarty w Excelu albo nieobsługiwane
-  rozszerzenie kończą się komunikatem z podpowiedzią. Aplikacja i dane zostają nienaruszone.
+Te same operacje można wykonać z linii poleceń, np. żeby odtworzyć pliki wynikowe:
 
-Przykładowe wyniki eksportu z aplikacji: `output/gui/` (raport zmian, dziennik, wykres
-słupkowy i punktowy w PNG i PDF). Oczyszczony plik `output/cleaned.csv` zapisany z GUI jest
-bajt w bajt identyczny z plikiem ze skryptu Lab. 6.
+```bash
+python -m studio.cli data/raw/california_housing_projekt2.csv         # cleaned.csv + raport
+python -m studio.charts_cli data/raw/california_housing_projekt2.csv  # zestaw wykresów + korelacja
+```
 
-### Zbiór demonstracyjny
+- `studio.cli` zapisuje w `output/`: `cleaned.csv` (UTF-8, przecinek), `report.md` (raport
+  przed/po: profil, wykryte problemy, dziennik, statystyki) i `audit_log.csv`. Opcje:
+  `--config`, `--out`, `--sep ";"`, `--encoding cp1250`, `--skip-bad-lines`.
+- `studio.charts_cli` wykonuje w pamięci ten sam pipeline i rysuje wykresy przed/po
+  z `config/charts_config.json` do `output/charts/` (PNG + SVG oraz `correlation_report.md`).
+  Wnioski z analizy: [`docs/wnioski_z_analizy.md`](docs/wnioski_z_analizy.md).
 
-`python -m studio.sample_data` generuje syntetyczny zbiór (schemat Kaggle) z kontrolowaną,
-zapisaną w manifeście liczbą problemów — używany w testach wykrywania.
+Plik `output/cleaned.csv` zapisany z aplikacji i ze skryptu jest bajt w bajt identyczny.
+
+`python -m studio.sample_data` generuje syntetyczny zbiór demonstracyjny (schemat Kaggle)
+z kontrolowaną, zapisaną w manifeście liczbą problemów; używają go testy wykrywania.
 
 ## Struktura
 
@@ -135,25 +96,26 @@ studio/
   cleaning.py     czyste funkcje czyszczące (kopie danych, zwracają liczbę zmian)
   session.py      DataSession: raw / current / audit_log, reset, eksport
   pipeline.py     pipeline sterowany plikiem JSON + walidacja konfiguracji
-  report.py       raport Markdown przed/po
-  cli.py          skrypt Lab. 6
-  sample_data.py  generator zbioru demonstracyjnego + manifest problemów
-  visualization.py  4 typy wykresów + mapa korelacji; ChartSpec, walidacja typów, eksport (Lab. 7)
+  report.py       raporty Markdown: przed/po oraz raport zmian z aplikacji
+  visualization.py  4 typy wykresów + mapa korelacji; ChartSpec, walidacja typów, eksport
   correlation.py    macierz korelacji (Pearson/Spearman), siła zależności, neutralne opisy
   labels.py         czytelne nazwy kolumn i jednostki do tytułów i osi
-  charts_cli.py     skrypt Lab. 7
+  cli.py            skrypt wsadowy: cleaned.csv + raport
+  charts_cli.py     skrypt wsadowy: zestaw wykresów + raport korelacji
+  sample_data.py    generator zbioru demonstracyjnego + manifest problemów
   gui/
-    controller.py   AppController: stan sesji, operacje, parsowanie pól, listy kolumn (bez Tkinter)
+    controller.py   AppController: stan sesji, operacje, parsowanie pól, listy kolumn, eksport (bez Tkinter)
     widgets.py      tabela danych, listy wyboru, komunikaty
     tabs.py         zakładki: Dane, Profil, Czyszczenie, Wykres (osadzony wykres + zapis)
     app.py          główne okno, obsługa błędów, zapis CSV/raportu, `python -m studio.gui`
 config/cleaning_config.json   reguły jakości i strategie
-config/charts_config.json     zestaw wykresów Lab. 7
+config/charts_config.json     zestaw wykresów dla skryptu charts_cli
 data/raw/                     zbiór referencyjny + zbiór demonstracyjny
 data/test/                    małe pliki testowe (opis: data/test/README.md)
-docs/lab7_wnioski.md          interpretacja wykresów i korelacji
+docs/wnioski_z_analizy.md     interpretacja wykresów i korelacji
 docs/testy_gui.md             scenariusze testów GUI i eksportu z oczekiwanymi wynikami
-output/                       cleaned.csv, raport, dziennik; output/charts/ — wykresy Lab. 7
+output/                       cleaned.csv, report.md, audit_log.csv
+output/charts/                wykresy przed/po i raport korelacji
 output/gui/                   przykładowe eksporty z aplikacji (raport zmian, wykresy PNG/PDF)
 tests/                        testy pytest
 ```
@@ -178,7 +140,7 @@ Pipeline wykonuje kroki w stałej kolejności:
    Dla zbioru referencyjnego dodatkowo **`AveRooms` ≤ 50 i `AveOccup` ≤ 20**: to średnie na
    gospodarstwo domowe, a wyższe wartości (w danych nawet 553 pokoje i 4 849 osób) nie opisują
    żadnego gospodarstwa — to błędy lub artefakty obszarów z miejscami zbiorowymi. Dotyczy to
-   ok. 0,3% rekordów; uzasadnienie i wpływ na korelacje: `docs/lab7_wnioski.md`, p. 4.
+   ok. 0,3% rekordów; uzasadnienie i wpływ na korelacje: `docs/wnioski_z_analizy.md`, p. 4.
 5. **Braki** — po krokach 2–4, bo one mogą tworzyć nowe braki.
    - kolumny liczbowe: **mediana** — odporna na skośność i outliery (typowe dla danych spisowych),
    - kolumny tekstowe: **dominanta** (wynik deterministyczny — przy remisie pierwsza alfabetycznie),
@@ -294,9 +256,9 @@ AI pomagało w:
 
 - zaprojektowaniu struktury pakietu i modelu sesji (na bazie kodu inspiracyjnego z instrukcji),
 - pisaniu kodu wczytywania, profilowania, reguł jakości, czyszczenia i raportu,
-- pisaniu kodu wykresów i analizy korelacji oraz przygotowaniu wniosków z wykresów (Lab. 7),
-- zaprojektowaniu i napisaniu interfejsu Tkinter (kontroler, zakładki) oraz testów GUI (Lab. 8),
-- osadzeniu wykresu w oknie, eksporcie CSV / raportu / wykresów oraz testach eksportu (Lab. 9),
+- pisaniu kodu wykresów i analizy korelacji oraz przygotowaniu wniosków z wykresów,
+- zaprojektowaniu i napisaniu interfejsu Tkinter (kontroler, zakładki, osadzony wykres, eksport),
+- przygotowaniu testów GUI i testów eksportu,
 - przygotowaniu testów automatycznych, danych testowych i generatora zbioru demonstracyjnego,
 - redagowaniu dokumentacji.
 

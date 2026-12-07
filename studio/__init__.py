@@ -8,7 +8,10 @@ Moduły:
     session     – DataSession: dane surowe + aktualne + dziennik operacji (audit log)
     pipeline    – konfigurowalny pipeline czyszczenia sterowany plikiem JSON
     report      – raport before/after w Markdown
-    cli         – skrypt kamienia milowego Lab. 6
+    visualization – wykresy (Figure bez pyplot), walidacja typów kolumn, eksport
+    correlation – korelacja Pearsona/Spearmana z neutralną interpretacją
+    cli, charts_cli – skrypty wsadowe (raport + cleaned.csv, zestaw wykresów)
+    gui         – aplikacja okienkowa Tkinter/ttk
 """
 
 __version__ = "0.1.0"

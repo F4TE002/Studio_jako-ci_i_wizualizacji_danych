@@ -1,4 +1,4 @@
-# Lab. 7 — wykresy i wnioski
+# Wykresy i wnioski z analizy
 
 Zbiór: `data/raw/california_housing_projekt2.csv` (20 840 rekordów surowych → 20 504 po
 czyszczeniu). Wykresy generuje `python -m studio.charts_cli data/raw/california_housing_projekt2.csv`;
@@ -104,5 +104,5 @@ Pearsona ze Spearmanem — duża różnica między nimi sygnalizuje, że wynik z
 - Dane zagregowane (mediany i średnie dla obszarów) — zależności dla pojedynczych domów mogą być inne.
 - Obcięcie wartości (5,0 i 15,0) zniekształca rozkłady i korelacje przy górnych wartościach.
 - Korelacja Pearsona wykrywa tylko zależności liniowe; brak korelacji ≠ brak związku.
-- Imputacja medianą (Lab. 6) dotyczy < 1% rekordów w każdej kolumnie, ale nieznacznie
+- Imputacja medianą dotyczy < 1% rekordów w każdej kolumnie, ale nieznacznie
   zawęża rozkłady.

@@ -1,4 +1,4 @@
-"""Główne okno aplikacji (Lab. 8–9).
+"""Główne okno aplikacji.
 
 Uruchomienie::
 

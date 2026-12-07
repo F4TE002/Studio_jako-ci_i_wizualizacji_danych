@@ -1,4 +1,4 @@
-"""Lab. 9 — eksport z aplikacji: CSV da się ponownie wczytać, PNG/PDF/SVG otworzyć,
+"""Eksport z aplikacji: CSV da się ponownie wczytać, PNG/PDF/SVG otworzyć,
 błąd zapisu kończy się czytelnym komunikatem (a nie zamknięciem programu)."""
 
 from __future__ import annotations

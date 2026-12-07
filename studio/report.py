@@ -180,7 +180,7 @@ def build_report(data: ReportInput) -> str:
     return "\n".join(sections)
 
 
-# ------------------------------------------------------------ raport z GUI (Lab. 9)
+# ------------------------------------------------------------ raport zmian z aplikacji
 
 
 def build_session_report(session: DataSession) -> str:

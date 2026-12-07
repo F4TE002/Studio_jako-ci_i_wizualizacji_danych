@@ -1,4 +1,4 @@
-"""Kamień milowy Lab. 6: profil → pipeline czyszczenia → raport before/after → cleaned.csv.
+"""Skrypt wsadowy: profil → pipeline czyszczenia → raport before/after → cleaned.csv.
 
 Użycie::
 
@@ -22,7 +22,7 @@ DEFAULT_OUTPUT = Path("output")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Profil i czyszczenie pliku CSV (Lab. 6).")
+    parser = argparse.ArgumentParser(description="Profil i czyszczenie pliku CSV z raportem przed/po.")
     parser.add_argument("input", type=Path, help="plik CSV do analizy")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="plik JSON z regułami")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT, help="katalog wynikowy")

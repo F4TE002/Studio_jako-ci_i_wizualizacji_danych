@@ -7,7 +7,7 @@ Obsługiwane:
 * kontrolowane błędy: brak pliku, pusty plik, sam nagłówek, złe kodowanie, wadliwy wiersz.
 
 Każdy błąd jest zgłaszany jako :class:`CsvLoadError` z komunikatem wskazującym rozwiązanie,
-dzięki czemu GUI (Lab. 8) może go pokazać użytkownikowi zamiast się zamknąć.
+dzięki czemu GUI może go pokazać użytkownikowi zamiast się zamknąć.
 """
 
 from __future__ import annotations

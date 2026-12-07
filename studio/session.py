@@ -1,7 +1,7 @@
 """Model sesji: dane surowe, dane aktualne i dziennik operacji (ślad zmian).
 
 ``DataSession`` jest jedynym miejscem, w którym przechowywany jest stan analizy.
-GUI (Lab. 8) będzie trzymać referencję do obiektu sesji — bez zmiennych globalnych.
+GUI trzyma referencję do obiektu sesji (przez ``AppController``) — bez zmiennych globalnych.
 """
 
 from __future__ import annotations
