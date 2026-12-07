@@ -40,10 +40,11 @@ potwierdzenia scenariusza przed obroną.
 | 24 | Zapis do katalogu tylko do odczytu albo do pliku otwartego w Excelu | Okno „Błąd pliku” z podpowiedzią „wybierz inny katalog lub zamknij plik…”; dane nienaruszone | `test_write_error_gives_message_with_hint`, `test_save_from_window_and_write_error` | ☐ |
 | 25 | Zapis z nieobsługiwanym rozszerzeniem (np. `wykres.jpg`, `dane.xlsx`) | Komunikat z listą dozwolonych formatów; żaden plik nie powstaje | `test_wrong_export_name_is_rejected` | ☐ |
 | 26 | „Zapisz wykres…” zanim cokolwiek narysowano | Przycisk nieaktywny; wywołane z kodu → komunikat „Najpierw narysuj wykres” | `test_save_from_window_and_write_error` | ☐ |
+| 27 | Wczytaj zbiór referencyjny i otwórz zakładkę Wykres przed czyszczeniem | Listy nie zawierają `MedInc`, `HouseAge`, `Population`, `MedHouseVal`; pod formularzem podpowiedź, że te kolumny mają błędne wpisy i trzeba je przekonwertować (pipeline / „Konwertuj”); po konwersji kolumny pojawiają się na listach | `test_text_columns_with_invalid_tokens_are_explained` | ☐ |
 
 Przykładowe pliki z eksportu (te same funkcje co przyciski w oknie): `output/gui/`.
 
-Wynik ostatniego uruchomienia testów automatycznych: **157 testów, 157 zaliczonych**
+Wynik ostatniego uruchomienia testów automatycznych: **158 testów, 158 zaliczonych**
 (w tym 9 testów okna Tk).
 
 ## Brak ukrytych zmiennych globalnych

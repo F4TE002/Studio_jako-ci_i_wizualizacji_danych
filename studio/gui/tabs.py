@@ -357,6 +357,9 @@ class ChartTab(ttk.Frame):
         self.save_button.pack(side="left")
         self.result = ttk.Label(form, text="", wraplength=330)
         self.result.grid(row=10, column=0, columnspan=2, sticky="w")
+        # wyjaśnienie, dlaczego część kolumn nie ma na listach (tekst przez błędne wpisy)
+        self.hidden_note = ttk.Label(form, text="", wraplength=330, foreground="#a35a00")
+        self.hidden_note.grid(row=11, column=0, columnspan=2, sticky="w", pady=(8, 0))
 
         # Podgląd: canvas matplotlib osadzony w ramce; przy każdym rysowaniu poprzedni jest usuwany.
         self.preview = ttk.LabelFrame(self, text="Podgląd wykresu", padding=8)
@@ -534,6 +537,16 @@ class ChartTab(ttk.Frame):
         for name, entry in (("bins", self.bins_entry), ("x_bins", self.x_bins_entry), ("trim", self.trim_entry)):
             entry.configure(state="normal" if name in active else "disabled")
         self.hint.configure(text=KIND_HINTS[kind])
+        hidden = self.controller.columns_needing_conversion()
+        self.hidden_note.configure(
+            text=(
+                f"Niedostępne na listach: {', '.join(hidden)} — kolumny zawierają błędne wpisy "
+                "(np. „?”, „brak”), więc są tekstem. Użyj „Czyszczenie → Uruchom cały pipeline” "
+                "albo „Konwertuj”, aby stały się liczbowe."
+            )
+            if hidden
+            else ""
+        )
         self.draw_button.configure(state="normal" if self.controller.has_data else "disabled")
         self._update_buttons()
         self.result.configure(text="")

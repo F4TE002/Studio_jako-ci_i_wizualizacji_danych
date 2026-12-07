@@ -22,7 +22,7 @@ from matplotlib.figure import Figure
 from studio import cleaning
 from studio.loading import LoadInfo, load_csv
 from studio.pipeline import PipelineResult, load_config, run_pipeline
-from studio.profiling import DataProfile, numeric_columns
+from studio.profiling import DataProfile, invalid_numeric_tokens, numeric_columns
 from studio.quality import RangeRule, RuleError
 from studio.report import build_session_report
 from studio.session import DataSession, OperationRecord
@@ -284,6 +284,11 @@ class AppController:
             return []
         current = self.session.current
         return [c for c in current.columns if current[c].isna().any()]
+
+    def columns_needing_conversion(self) -> list[str]:
+        """Kolumny liczbowe zapisane jako tekst przez błędne wpisy („?”, „brak”…). Nie trafiają
+        na listy wykresów, dopóki użytkownik ich nie przekonwertuje."""
+        return list(invalid_numeric_tokens(self.session.current)) if self.has_data else []
 
     def chart_columns(self, kind: str, role: str) -> list[str]:
         """Kolumny poprawne dla danego rodzaju wykresu i roli (X / Y / kolor)."""

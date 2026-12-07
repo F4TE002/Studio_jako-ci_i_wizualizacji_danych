@@ -144,3 +144,12 @@ def test_parse_int_range():
     assert parse_int("5", "x", 2, 20) == 5
     with pytest.raises(ParameterError, match="≥ 2"):
         parse_int("1", "x", 2, 20)
+
+
+def test_text_columns_with_invalid_tokens_are_explained(controller, test_data):
+    controller.load_csv(test_data / "quality_problems.csv")
+    assert controller.columns_needing_conversion() == ["price"]  # „?” zamiast liczby
+    assert "price" not in controller.chart_columns("scatter", "x")
+    controller.coerce_numeric("price")
+    assert controller.columns_needing_conversion() == []
+    assert "price" in controller.chart_columns("scatter", "x")

@@ -42,7 +42,8 @@ Przepływ pracy: **Otwórz CSV → Profil → Czyszczenie → Wykres → Zapisz 
   zmian)”, outliery IQR) oraz dziennik operacji na żywo.
 - **Wykres:** rodzaj wykresu i kolumny. Listy zawierają tylko kolumny poprawne dla danego
   wykresu i roli, nieużywane pola są wyłączone, niepoprawny wybór jest blokowany
-  z komunikatem. „Rysuj wykres” osadza wykres w oknie (`FigureCanvasTkAgg`) z paskiem
+  z komunikatem. Kolumny liczbowe zapisane jako tekst przez błędne wpisy są ukryte do czasu
+  konwersji, a pod formularzem jest podpowiedź, które to kolumny i jak je udostępnić. „Rysuj wykres” osadza wykres w oknie (`FigureCanvasTkAgg`) z paskiem
   przybliżania i przesuwania. Poprzedni wykres jest przy tym usuwany, a po operacji
   czyszczenia wykres rysuje się ponownie z tymi samymi parametrami.
 - **Eksport:**
@@ -215,7 +216,7 @@ python -m pytest -v
 | Raport zmian i dziennik operacji | `test_export.py::test_report_md_and_audit_csv` |
 | Błąd zapisu i zła nazwa pliku → komunikat | `test_export.py::test_write_error_gives_message_with_hint`, `test_wrong_export_name_is_rejected`, `test_gui_window.py::test_save_from_window_and_write_error` |
 
-Raport z ostatniego uruchomienia: **157 testów, 157 zaliczonych** (Python 3.14.3, pandas 3.0.3,
+Raport z ostatniego uruchomienia: **158 testów, 158 zaliczonych** (Python 3.14.3, pandas 3.0.3,
 matplotlib 3.10.9, seaborn 0.13.2, Tk 8.6.15). Testy okna tworzą ukryte okno Tk i są pomijane
 w środowisku bez ekranu.
 
