@@ -241,12 +241,26 @@ def _enable_high_dpi() -> None:
             pass
 
 
+def _fit_window(root: tk.Tk, width: int = 1280, height: int = 800) -> None:
+    """Rozmiar okna z uwzględnieniem skalowania ekranu (np. 150% w Windows). Gdy okno nie
+    zmieściłoby się na ekranie, aplikacja startuje zmaksymalizowana."""
+    scale = max(1.0, float(root.tk.call("tk", "scaling")) / (96 / 72))
+    screen_w, screen_h = root.winfo_screenwidth(), root.winfo_screenheight()
+    width, height = int(width * scale), int(height * scale)
+    root.minsize(min(int(1000 * scale), screen_w - 40), min(int(640 * scale), screen_h - 120))
+    if width > screen_w * 0.95 or height > screen_h * 0.88:
+        root.geometry(f"{screen_w - 40}x{screen_h - 120}+10+10")
+        if sys.platform == "win32":
+            root.state("zoomed")
+    else:
+        root.geometry(f"{width}x{height}")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     _enable_high_dpi()
     root = tk.Tk()
-    root.geometry("1280x800")
-    root.minsize(1000, 640)
+    _fit_window(root)
     window = MainWindow(root, AppController())
     window.pack(fill="both", expand=True)
     if args:

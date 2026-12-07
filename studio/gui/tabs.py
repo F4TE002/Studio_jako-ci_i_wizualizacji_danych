@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from pathlib import Path
+from types import SimpleNamespace
 from tkinter import filedialog, ttk
 from typing import Any, Callable, Protocol, TypeVar
 
@@ -436,9 +437,23 @@ class ChartTab(ttk.Frame):
         self.toolbar = NavigationToolbar2Tk(self.canvas, self.preview, pack_toolbar=False)
         self.toolbar.update()
         self.toolbar.pack(side="bottom", fill="x")
-        self.canvas.get_tk_widget().pack(fill="both", expand=True)
+        widget = self.canvas.get_tk_widget()
+        widget.pack(fill="both", expand=True)
+        # Przy skalowaniu ekranu (np. 150%) matplotlib po wyświetleniu powiększa figurę o tę skalę,
+        # ale nie dopasowuje jej z powrotem do miejsca w oknie — wykres byłby ucięty.
+        widget.bind("<Map>", lambda _e: self.after_idle(self._fit_to_preview), add="+")
         self.canvas.draw()
+        self.after_idle(self._fit_to_preview)
         self._update_buttons()
+
+    def _fit_to_preview(self) -> None:
+        """Dopasowuje figurę do rzeczywistego rozmiaru podglądu (w pikselach ekranu)."""
+        if self.canvas is None:
+            return
+        widget = self.canvas.get_tk_widget()
+        width, height = widget.winfo_width(), widget.winfo_height()
+        if width > 1 and height > 1 and (width, height) != self.canvas.get_width_height(physical=True):
+            self.canvas.resize(SimpleNamespace(width=width, height=height))
 
     def _clear_preview(self) -> None:
         """Usuwa poprzedni canvas i pasek narzędzi. Bez tego każde rysowanie dokładałoby nowy
